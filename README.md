@@ -40,6 +40,10 @@ Deploy:
 - Pushing to `master` runs [.github/workflows/deploy.yml](.github/workflows/deploy.yml), which tests, builds, uploads `dist/` to `s3://andrewmacheret.com/projects/chess/`, and clears the CloudFront cache.
 - It signs in to AWS with GitHub OIDC using the role in the repo variable `AWS_ROLE_ARN`. The CloudFront distribution ID is in the repo variable `CLOUDFRONT_DISTRIBUTION_ID`.
 
+## Run your own copy
+
+Follow the [shared steps](https://github.com/andrewmacheret/andrewmacheret.com#running-your-own-copy-of-a-project) for hosting and the deploy workflow. There's nothing else to set up, since Stockfish runs in the browser.
+
 ## Health check
 
 Once a day, the Canary workflow (`.github/workflows/canary.yml`) checks the page and its scripts and styles, plus the Stockfish engine files the scripts load. It's started by [andrewmacheret/canary](https://github.com/andrewmacheret/canary).
