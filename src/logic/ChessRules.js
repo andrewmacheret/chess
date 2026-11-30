@@ -198,7 +198,7 @@ function getLegalMovesPawn(chessState, source) {
       const targetPiece = chessState.getPiece(target);
       if (targetPiece) {
         // test a normal pawn capture
-        if (isWhite !== isWhite(targetPiece)) {
+        if (isWhitePiece !== isWhite(targetPiece)) {
           // if we got here, it is a legal normal pawn capture
 
           // promotion
@@ -231,7 +231,7 @@ function getLegalMovesPawn(chessState, source) {
         const enPassantPiece = chessState.getPiece(enPassant);
         if (
           enPassantPiece &&
-          isWhite !== isWhite(enPassantPiece) &&
+          isWhitePiece !== isWhite(enPassantPiece) &&
           enPassantPiece.toLowerCase() === "p"
         ) {
           // if we got here, it is a legal en passant pawn capture
