@@ -431,6 +431,12 @@
   margin-bottom: 4px;
 }
 
+.computer-error {
+  color: var(--bad);
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+
 #fen {
   overflow: hidden;
   white-space: nowrap;

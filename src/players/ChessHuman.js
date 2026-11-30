@@ -10,20 +10,23 @@ export default class ChessHuman {
 
   choosePromotion(source, target, choices) {
     // lets do this the easy way for now
+    // black's choices are lowercase, but let either case work
+    const labels = choices.map((choice) => choice.toUpperCase());
     while (true) {
-      const choice = prompt(
-        `Choose one of the following promotion options:\n${choices.join(", ")}`,
-        choices[choices.length - 1]
+      const answer = prompt(
+        `Choose one of the following promotion options:\n${labels.join(", ")}`,
+        labels[labels.length - 1]
       );
 
       // user chose to cancel
-      if (!choice) {
+      if (!answer) {
         return null;
       }
 
       // user chose a valid option, we're done, otherwise try again
-      if (choices.indexOf(choice) >= 0) {
-        return { source, target, promotion: choice };
+      const index = labels.indexOf(answer.trim().toUpperCase());
+      if (index >= 0) {
+        return { source, target, promotion: choices[index] };
       }
     }
   }

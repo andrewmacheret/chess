@@ -1,5 +1,5 @@
 import ChessState from "../ChessState";
-import { getGameStatus, performMove } from "../ChessRules";
+import { getGameStatus, getLegalMoves, performMove } from "../ChessRules";
 import ChessMove from "../ChessMove";
 
 const boardSize = { height: 8, width: 8 };
@@ -591,4 +591,135 @@ test("pawns can't capture their own pieces", () => {
     null,
     null,
   ]);
+});
+
+// helpers for the tests below, moves are written like "e2e4"
+const squareName = ({ rowNumber, columnNumber }) =>
+  String.fromCharCode("a".charCodeAt(0) + columnNumber) + (8 - rowNumber);
+const rawMoves = (chessState) =>
+  getLegalMoves(chessState, { skipFinalizingMoves: true });
+const playMoves = (chessState, moves) =>
+  moves.reduce((state, name) => {
+    const move = rawMoves(state).find(
+      ({ source, target }) => squareName(source) + squareName(target) === name
+    );
+    if (!move) {
+      throw Error(`${name} is not legal in ${state.toFen()}`);
+    }
+    return performMove(state, move);
+  }, chessState);
+const castles = (fen) =>
+  rawMoves(ChessState.fromFen(fen))
+    .filter(({ castle }) => castle)
+    .map(({ castle }) => castle)
+    .sort();
+
+// counts every sequence of legal moves, compared against well known totals
+// https://www.chessprogramming.org/Perft_Results
+const perft = (chessState, depth) => {
+  const moves = rawMoves(chessState);
+  if (depth === 1) {
+    return moves.length;
+  }
+  return moves.reduce(
+    (total, move) => total + perft(performMove(chessState, move), depth - 1),
+    0
+  );
+};
+
+test.each([
+  ["rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", 3, 8902],
+  ["r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1", 2, 2039],
+  ["8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1", 4, 43238],
+  ["r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1", 3, 9467],
+  ["rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8", 3, 62379],
+  ["r4rk1/1pp1qppp/p1np1n2/2b1p1B1/2B1P1b1/P1NP1N2/1PP1QPPP/R4RK1 w - - 0 10", 2, 2079],
+])("perft %s to depth %i is %i", (fen, depth, expected) => {
+  expect(perft(ChessState.fromFen(fen), depth)).toBe(expected);
+});
+
+test("can't castle out of check", () => {
+  expect(castles("4k3/4r3/8/8/8/8/8/R3K2R w KQ - 0 1")).toStrictEqual([]);
+});
+
+test("can't castle with an enemy piece or an empty corner", () => {
+  expect(castles("4k3/8/8/8/8/8/8/R3K2n w KQ - 0 1")).toStrictEqual(["Q"]);
+  expect(castles("4k3/8/8/8/8/8/8/R3K3 w KQ - 0 1")).toStrictEqual(["Q"]);
+});
+
+test("a rook moving from somewhere else doesn't end castling", () => {
+  const chessState = playMoves(
+    ChessState.fromFen("4k3/8/8/8/1R6/8/8/4K2R w K - 0 1"),
+    ["b4b5"]
+  );
+  expect(chessState.toFenCastles()).toBe("K");
+});
+
+test("capturing a rook in its corner ends castling on that side", () => {
+  const chessState = playMoves(
+    ChessState.fromFen("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1"),
+    ["h1h8"]
+  );
+  expect(chessState.toFenCastles()).toBe("Qq");
+});
+
+test("fifty-move rule needs 100 half moves", () => {
+  const fen = (halfMoves) => `4k3/8/8/8/8/8/8/R3K3 w - - ${halfMoves} 80`;
+  expect(getGameStatus(ChessState.fromFen(fen(99))).gameOver).toBe(false);
+  expect(getGameStatus(ChessState.fromFen(fen(100)))).toStrictEqual({
+    legalMoves: [],
+    gameOver: true,
+    reason: "fifty-move rule",
+    message: "Draw - 50 moves without a pawn move or a capture",
+    winner: null,
+  });
+});
+
+test("threefold repetition", () => {
+  const knightDance = ["g1f3", "g8f6", "f3g1", "f6g8"];
+  const chessState = playMoves(ChessState.starting(), [
+    ...knightDance,
+    ...knightDance,
+  ]);
+  expect(getGameStatus(chessState)).toStrictEqual({
+    legalMoves: [],
+    gameOver: true,
+    reason: "threefold repetition",
+    message: "Draw - Threefold repetition - 4 and 8 half moves ago",
+    winner: null,
+  });
+});
+
+test("threefold repetition counts castling rights", () => {
+  // the first position can still castle, the others can't
+  const kingDance = ["e1e2", "e8e7", "e2e1", "e7e8"];
+  const start = ChessState.fromFen("4k3/8/8/8/8/8/8/4K2R w K - 0 1");
+  const twice = playMoves(start, [...kingDance, ...kingDance]);
+  expect(getGameStatus(twice).gameOver).toBe(false);
+  const threeTimes = playMoves(twice, kingDance);
+  expect(getGameStatus(threeTimes).reason).toBe("threefold repetition");
+});
+
+test("threefold repetition ignores an en passant square nobody can use", () => {
+  const kingDance = ["e8e7", "e1d2", "e7e8", "d2e1"];
+  const chessState = playMoves(
+    ChessState.fromFen("4k3/8/8/8/8/8/4P2R/4K3 w - - 0 1"),
+    ["e2e4", ...kingDance, ...kingDance]
+  );
+  expect(getGameStatus(chessState).reason).toBe("threefold repetition");
+});
+
+test.each([
+  ["king vs king", "4k3/8/8/8/8/8/8/4K3 w - - 0 1", true],
+  ["king and knight vs king", "4k3/8/8/8/8/8/8/3NK3 w - - 0 1", true],
+  ["king and bishop vs king", "4k3/8/8/8/8/8/8/2B1K3 w - - 0 1", true],
+  ["bishops all on one color", "4kb2/8/8/8/8/8/8/2B1K3 w - - 0 1", true],
+  ["bishops on both colors", "4kb2/8/8/8/8/8/8/3BK3 w - - 0 1", false],
+  ["knight vs knight", "4k3/8/8/3n4/8/8/8/3NK3 w - - 0 1", false],
+  ["bishop vs knight", "4k3/8/8/3n4/8/8/8/2B1K3 w - - 0 1", false],
+  ["two knights", "4k3/8/8/8/8/8/8/2NNK3 w - - 0 1", false],
+  ["a pawn", "4k3/8/8/8/8/8/4P3/4K3 w - - 0 1", false],
+])("insufficient material: %s", (name, fen, isDraw) => {
+  const status = getGameStatus(ChessState.fromFen(fen));
+  expect(status.reason === "insufficient material").toBe(isDraw);
 });

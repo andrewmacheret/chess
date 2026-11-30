@@ -1,9 +1,13 @@
 import ChessState from "./ChessState";
 import ChessMove from "./ChessMove";
 
-function getLegalMoves(
+export function getLegalMoves(
   chessState,
-  { allowKingInCheck = false, skipFinalizingMoves = false } = {}
+  {
+    allowKingInCheck = false,
+    skipFinalizingMoves = false,
+    skipCastling = false,
+  } = {}
 ) {
   const legalMoves = [];
 
@@ -109,7 +113,9 @@ function getLegalMoves(
         );
 
         // kings can also castle
-        legalMoves.push(...getLegalMovesCastle(chessState, source));
+        if (!skipCastling) {
+          legalMoves.push(...getLegalMovesCastle(chessState, source));
+        }
       }
     }
   }
@@ -303,6 +309,11 @@ function getLegalMovesCastle(chessState, source) {
 
   const piece = chessState.getPiece(source);
 
+  // can't castle out of check
+  if (inCheck(chessState)) {
+    return legalMoves;
+  }
+
   // test both directions of castling
   const sideDirections = [-1, 1];
   outer: for (let d = 0; d < sideDirections.length; d++) {
@@ -344,6 +355,10 @@ function getLegalMovesCastle(chessState, source) {
         rowNumber: targets[targets.length - 1].rowNumber,
         columnNumber: targets[targets.length - 1].columnNumber + sideDirection,
       };
+      // the king's own rook has to still be in the corner
+      if (chessState.getPiece(rookSquare) !== (isWhite(piece) ? "R" : "r")) {
+        continue;
+      }
       const secondaryMove = { source: rookSquare, target: targets[0] };
       legalMoves.push({
         source,
@@ -359,6 +374,10 @@ function getLegalMovesCastle(chessState, source) {
 
 function isWhite(piece) {
   return piece !== piece.toLowerCase();
+}
+
+function squaresMatch(a, b) {
+  return a.rowNumber === b.rowNumber && a.columnNumber === b.columnNumber;
 }
 
 function willLeaveKingInCheck(chessState, move, opponent) {
@@ -381,24 +400,28 @@ export function performMove(oldChessState, move, keepPlayer = false) {
 
   const { source, target, enPassant, promotion, capture } = move;
 
-  const { width } = chessState.getBoardSize();
+  const { width, height } = chessState.getBoardSize();
   const sourcePiece = chessState.getPiece(source);
   const targetPiece = chessState.getPiece(target);
   const player = chessState.getPlayer();
 
   // keep track of whether which castlings can occur
-  if (sourcePiece === "r") {
-    // black rook
-    const side = source.columnNumber === 0 ? "q" : "k";
-    chessState.setCastle(side, false);
-  } else if (sourcePiece === "k") {
+  // a rook leaving its corner, or getting captured there, ends castling on that side
+  const corners = [
+    { rowNumber: height - 1, columnNumber: 0, side: "Q" },
+    { rowNumber: height - 1, columnNumber: width - 1, side: "K" },
+    { rowNumber: 0, columnNumber: 0, side: "q" },
+    { rowNumber: 0, columnNumber: width - 1, side: "k" },
+  ];
+  for (const corner of corners) {
+    if (squaresMatch(source, corner) || squaresMatch(target, corner)) {
+      chessState.setCastle(corner.side, false);
+    }
+  }
+  if (sourcePiece === "k") {
     // black king
     chessState.setCastle("q", false);
     chessState.setCastle("k", false);
-  } else if (sourcePiece === "R") {
-    // white rook
-    const side = source.columnNumber === 0 ? "Q" : "K";
-    chessState.setCastle(side, false);
   } else if (sourcePiece === "K") {
     // white king
     chessState.setCastle("Q", false);
@@ -482,9 +505,11 @@ function inCheck(chessState) {
   // compute all legal moves, ignoring moves that result in leaving yourself in check
   const tempChessState = ChessState.copy(chessState);
   tempChessState.setPlayer(tempChessState.getPlayer() !== "w" ? "w" : "b");
+  // castling never captures, and checking it here would loop forever
   const semiLegalMoves = getLegalMoves(tempChessState, {
     allowKingInCheck: true,
     skipFinalizingMoves: true,
+    skipCastling: true,
   });
 
   for (let m = 0; m < semiLegalMoves.length; m++) {
@@ -499,21 +524,17 @@ function inCheck(chessState) {
 }
 
 function isEnoughMaterial(chessState) {
-  // not enough material for a mate - both players have one of the following sets of material:
-  // * king
-  // * king + bishop
-  // * king + knight
-  // * king + 2 bishops on same color
+  // not enough material for a mate, even if one side helps the other:
+  // * king vs king
+  // * king + bishop or king + knight vs king
+  // * kings and bishops only, with every bishop on the same square color
+  // (king + knight vs king + knight can still end in mate, so it's not on the list)
 
   const boardSize = chessState.getBoardSize();
-  const material = {
-    w: [],
-    b: [],
-  };
+  const minorPieces = [];
   for (let rowNumber = 0; rowNumber < boardSize.height; rowNumber++) {
     for (let columnNumber = 0; columnNumber < boardSize.width; columnNumber++) {
-      const source = { rowNumber, columnNumber };
-      const piece = chessState.getPiece(source);
+      const piece = chessState.getPiece({ rowNumber, columnNumber });
 
       // only look at pieces
       if (!piece) {
@@ -521,39 +542,51 @@ function isEnoughMaterial(chessState) {
       }
 
       const pieceType = piece.toLowerCase();
-      const color = isWhite(piece) ? "w" : "b";
-      const square = (rowNumber + columnNumber) % 2 === 0 ? "w" : "b";
-
-      // bishop
-      if (pieceType === "b") {
-        if (material[color].length > 0) {
-          // allow multiple bishops on the same square
-          const lastPiece = material[color][0];
-          if (lastPiece === pieceType + square) {
-            continue;
-          }
-
-          return true;
-        } else {
-          material[color].push(pieceType + square);
-        }
+      if (pieceType === "k") {
+        continue;
       }
-      // knight
-      else if (pieceType === "n") {
-        if (material[color].length > 0) {
-          return true;
-        }
-
-        material[color].push(pieceType);
-      }
-      // non-king
-      else if (pieceType !== "k") {
+      // pawns, rooks and queens can always mate
+      if (pieceType !== "b" && pieceType !== "n") {
         return true;
       }
+
+      const squareColor = (rowNumber + columnNumber) % 2;
+      minorPieces.push({ pieceType, squareColor });
     }
   }
 
-  return false;
+  if (minorPieces.length <= 1) {
+    return false;
+  }
+  const allBishopsOnOneColor = minorPieces.every(
+    ({ pieceType, squareColor }) =>
+      pieceType === "b" && squareColor === minorPieces[0].squareColor
+  );
+  return !allBishopsOnOneColor;
+}
+
+// the en passant square only counts if a pawn can actually capture there
+function getUsableEnPassant(chessState) {
+  if (!chessState.getEnPassant()) {
+    return null;
+  }
+  const move = getLegalMoves(chessState, { skipFinalizingMoves: true }).find(
+    ({ enPassant }) => enPassant
+  );
+  return move ? move.enPassant : null;
+}
+
+// same pieces, same player to move, same castling, and same en passant captures
+function isSamePosition(a, b) {
+  if (!a.isSamePosition(b)) {
+    return false;
+  }
+  const enPassantA = getUsableEnPassant(a);
+  const enPassantB = getUsableEnPassant(b);
+  if (!enPassantA || !enPassantB) {
+    return enPassantA === enPassantB;
+  }
+  return squaresMatch(enPassantA, enPassantB);
 }
 
 export function getGameStatus(chessState) {
@@ -588,11 +621,7 @@ export function getGameStatus(chessState) {
     }
   }
 
-  // not enough material for a checkmate - both players have one of the following sets of material:
-  // * king
-  // * king + bishop
-  // * king + knight
-  // * king + 2 bishops on same color
+  // not enough material for either side to ever checkmate
   if (!isEnoughMaterial(chessState)) {
     return {
       legalMoves: [],
@@ -603,35 +632,35 @@ export function getGameStatus(chessState) {
     };
   }
 
-  // 50 move draw - half move marker is at 50
+  // 50 move draw - half moves count each player's move, so 50 moves is 100 half moves
   const halfMoves = chessState.getHalfMoves();
-  if (halfMoves >= 50) {
+  if (halfMoves >= 100) {
     return {
       legalMoves: [],
       gameOver: true,
       reason: "fifty-move rule",
-      message: `Draw - ${halfMoves} moves since a pawn progression or a capture`,
+      message: "Draw - 50 moves without a pawn move or a capture",
       winner: null,
     };
   }
 
-  // threefold repetition - same piece position has been repeated three times
-  // ... this can be optimized by not looking past when the half move marker was at 0
+  // threefold repetition - same position has been repeated three times
+  // a capture or pawn move can't be undone, so stop looking at the last one
   const matches = [];
   let currentState = chessState.getLastState();
-  for (let i = halfMoves; i > 0; i--) {
+  for (let halfMovesAgo = 1; halfMovesAgo <= halfMoves; halfMovesAgo++) {
     if (!currentState) {
       break;
     }
-    if (currentState.isSamePosition(chessState)) {
-      matches.push(i);
+    if (isSamePosition(currentState, chessState)) {
+      matches.push(halfMovesAgo);
 
       if (matches.length > 1) {
         return {
           legalMoves: [],
           gameOver: true,
           reason: "threefold repetition",
-          message: `Draw - Threefold reptition - ${matches[0]} and ${matches[1]} half moves ago`,
+          message: `Draw - Threefold repetition - ${matches[0]} and ${matches[1]} half moves ago`,
           winner: null,
         };
       }

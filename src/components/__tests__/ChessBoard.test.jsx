@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { vi } from "vitest";
 import ChessBoard from "../ChessBoard";
 import ChessHuman from "../../players/ChessHuman";
 
@@ -93,6 +94,28 @@ test("can't pick up pieces on the computer's turn", () => {
 
   expect(container.querySelector(".square-selected")).toBeNull();
   expect(container.querySelector(".piece-draggable")).toBeNull();
+});
+
+test("says so when the computer can't make a move", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const noMoveComputer = { isHuman: () => false, requestMove: async () => undefined };
+  renderBoard({ w: noMoveComputer, b: new ChessHuman() });
+
+  expect(await screen.findByText(/couldn't make a move/)).toBeInTheDocument();
+});
+
+test("says so when the computer's move is illegal", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const badComputer = {
+    isHuman: () => false,
+    requestMove: async () => ({ source: "e2", target: "e5" }),
+  };
+  const { piece } = renderBoard({ w: badComputer, b: new ChessHuman() });
+
+  expect(
+    await screen.findByText(/couldn't make a move/, {}, { timeout: 3000 })
+  ).toBeInTheDocument();
+  expect(piece("e2")).toHaveClass("piece-P");
 });
 
 test("drags a piece to a new square", () => {
