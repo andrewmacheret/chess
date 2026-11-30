@@ -251,7 +251,16 @@ export default class ChessState {
     return this.#lastChessState;
   }
 
+  // en passant is left to the rules, since it only counts if a pawn can capture
   isSamePosition(chessState) {
+    if (this.getPlayer() !== chessState.getPlayer()) {
+      return false;
+    }
+    for (const side of this.#VALID_CASTLE_SIDES) {
+      if (this.getCastle(side) !== chessState.getCastle(side)) {
+        return false;
+      }
+    }
     const boardSize = this.#fields.boardSize;
     for (let rowNumber = 0; rowNumber < boardSize.height; rowNumber++) {
       for (

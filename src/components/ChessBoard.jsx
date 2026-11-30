@@ -22,6 +22,7 @@ export default function ChessBoard({
   const [futureChessStates, setFutureChessStates] = useState([]);
   const [paused, setPaused] = useState(false);
   const [thinking, setThinking] = useState(false);
+  const [computerStuck, setComputerStuck] = useState(false);
   // square of the piece picked by clicking it
   const [selected, setSelected] = useState(null);
   // { source, x, y, over } while a piece is being dragged
@@ -304,19 +305,25 @@ export default function ChessBoard({
     setThinking(true);
     currentPlayer
       .requestMove(fen)
-      .then(async ({ source, target, promotion }) => {
+      .then(async (move) => {
+        if (!move?.source) {
+          throw Error(`The computer gave no move for ${fen}`);
+        }
         // give the last move's animation time to finish before moving again
         const waitMillis = minComputerMoveMillis - (Date.now() - startMillis);
         if (waitMillis > 0) {
           await new Promise((resolve) => setTimeout(resolve, waitMillis));
         }
         // skip the move if the game changed while we waited (undo, pause, etc)
-        if (source && !cancelled) {
-          doMove(source, target, promotion);
+        if (!cancelled) {
+          doMove(move.source, move.target, move.promotion);
         }
       })
       .catch((err) => {
         console.error(err);
+        if (!cancelled) {
+          setComputerStuck(true);
+        }
       })
       .finally(() => {
         if (!cancelled) {
@@ -326,6 +333,7 @@ export default function ChessBoard({
     return () => {
       cancelled = true;
       setThinking(false);
+      setComputerStuck(false);
     };
   }, [currentPlayer, fen, gameStatus.gameOver, doMove, paused]);
 
@@ -465,6 +473,11 @@ export default function ChessBoard({
       <div className="moves">{moves}</div>
       <div className="game-info">
         <div id="game-state">{gameStatus.message}</div>
+        {computerStuck && (
+          <div className="computer-error">
+            The computer couldn't make a move. Try Pause and Resume, or Undo.
+          </div>
+        )}
         <div id="fen">
           <a href="https://wikipedia.org/wiki/Forsyth%E2%80%93Edwards_Notation">
             FEN:
