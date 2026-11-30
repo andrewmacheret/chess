@@ -222,7 +222,7 @@ test("getGameStatus for an upcoming checkmate", () => {
         enPassant: null,
         rowUnique: true,
         columnUnique: true,
-        check: true,
+        check: false,
       }),
       new ChessMove({
         source: { rowNumber: 1, columnNumber: 1 },
@@ -233,7 +233,7 @@ test("getGameStatus for an upcoming checkmate", () => {
         enPassant: null,
         rowUnique: true,
         columnUnique: true,
-        check: true,
+        check: false,
       }),
       new ChessMove({
         source: { rowNumber: 1, columnNumber: 1 },
@@ -245,7 +245,7 @@ test("getGameStatus for an upcoming checkmate", () => {
         enPassant: null,
         rowUnique: true,
         columnUnique: true,
-        check: true,
+        check: false,
       }),
       new ChessMove({
         source: { rowNumber: 1, columnNumber: 4 },
@@ -259,7 +259,6 @@ test("getGameStatus for an upcoming checkmate", () => {
         rowUnique: false,
         columnUnique: true,
         check: true,
-        finalMove: true,
       }),
       new ChessMove({
         source: { rowNumber: 1, columnNumber: 4 },
@@ -272,7 +271,7 @@ test("getGameStatus for an upcoming checkmate", () => {
         enPassant: null,
         rowUnique: false,
         columnUnique: true,
-        check: true,
+        check: false,
       }),
       new ChessMove({
         source: { rowNumber: 1, columnNumber: 4 },
@@ -285,7 +284,7 @@ test("getGameStatus for an upcoming checkmate", () => {
         enPassant: null,
         rowUnique: false,
         columnUnique: true,
-        check: true,
+        check: false,
       }),
       new ChessMove({
         source: { rowNumber: 1, columnNumber: 4 },
@@ -299,7 +298,6 @@ test("getGameStatus for an upcoming checkmate", () => {
         rowUnique: false,
         columnUnique: true,
         check: true,
-        finalMove: true,
       }),
       new ChessMove({
         source: { rowNumber: 1, columnNumber: 5 },
@@ -311,7 +309,7 @@ test("getGameStatus for an upcoming checkmate", () => {
         enPassant: null,
         rowUnique: true,
         columnUnique: true,
-        check: true,
+        check: false,
       }),
       new ChessMove({
         source: { rowNumber: 1, columnNumber: 6 },
@@ -323,7 +321,7 @@ test("getGameStatus for an upcoming checkmate", () => {
         enPassant: null,
         rowUnique: true,
         columnUnique: true,
-        check: true,
+        check: false,
       }),
       new ChessMove({
         source: { rowNumber: 2, columnNumber: 1 },
@@ -334,7 +332,7 @@ test("getGameStatus for an upcoming checkmate", () => {
         enPassant: null,
         rowUnique: true,
         columnUnique: true,
-        check: true,
+        check: false,
       }),
       new ChessMove({
         source: { rowNumber: 2, columnNumber: 1 },
@@ -346,7 +344,6 @@ test("getGameStatus for an upcoming checkmate", () => {
         rowUnique: true,
         columnUnique: true,
         check: true,
-        finalMove: true,
       }),
       new ChessMove({
         source: { rowNumber: 2, columnNumber: 1 },
@@ -357,7 +354,7 @@ test("getGameStatus for an upcoming checkmate", () => {
         enPassant: null,
         rowUnique: true,
         columnUnique: true,
-        check: true,
+        check: false,
       }),
       new ChessMove({
         source: { rowNumber: 2, columnNumber: 1 },
@@ -369,7 +366,7 @@ test("getGameStatus for an upcoming checkmate", () => {
         enPassant: null,
         rowUnique: true,
         columnUnique: true,
-        check: true,
+        check: false,
       }),
       new ChessMove({
         source: { rowNumber: 2, columnNumber: 5 },
@@ -381,7 +378,6 @@ test("getGameStatus for an upcoming checkmate", () => {
         rowUnique: true,
         columnUnique: true,
         check: true,
-        finalMove: true,
       }),
       new ChessMove({
         source: { rowNumber: 3, columnNumber: 0 },
@@ -392,7 +388,7 @@ test("getGameStatus for an upcoming checkmate", () => {
         enPassant: null,
         rowUnique: true,
         columnUnique: true,
-        check: true,
+        check: false,
       }),
       new ChessMove({
         source: { rowNumber: 3, columnNumber: 0 },
@@ -404,7 +400,6 @@ test("getGameStatus for an upcoming checkmate", () => {
         rowUnique: true,
         columnUnique: true,
         check: true,
-        finalMove: true,
       }),
       new ChessMove({
         source: { rowNumber: 3, columnNumber: 0 },
@@ -415,7 +410,7 @@ test("getGameStatus for an upcoming checkmate", () => {
         enPassant: null,
         rowUnique: true,
         columnUnique: true,
-        check: true,
+        check: false,
       }),
       new ChessMove({
         source: { rowNumber: 3, columnNumber: 0 },
@@ -423,18 +418,6 @@ test("getGameStatus for an upcoming checkmate", () => {
         piece: "B",
         boardSize,
         player: "w",
-        enPassant: null,
-        rowUnique: true,
-        columnUnique: true,
-        check: true,
-      }),
-      new ChessMove({
-        source: { rowNumber: 3, columnNumber: 6 },
-        target: { rowNumber: 2, columnNumber: 5 },
-        piece: "P",
-        boardSize,
-        player: "w",
-        capture: "K",
         enPassant: null,
         rowUnique: true,
         columnUnique: true,
@@ -449,7 +432,7 @@ test("getGameStatus for an upcoming checkmate", () => {
         enPassant: null,
         rowUnique: true,
         columnUnique: true,
-        check: true,
+        check: false,
       }),
       new ChessMove({
         source: { rowNumber: 5, columnNumber: 1 },
@@ -460,19 +443,7 @@ test("getGameStatus for an upcoming checkmate", () => {
         enPassant: null,
         rowUnique: true,
         columnUnique: true,
-        check: true,
-      }),
-      new ChessMove({
-        source: { rowNumber: 5, columnNumber: 1 },
-        target: { rowNumber: 4, columnNumber: 2 },
-        piece: "P",
-        boardSize,
-        player: "w",
-        capture: "P",
-        enPassant: null,
-        rowUnique: true,
-        columnUnique: true,
-        check: true,
+        check: false,
       }),
       new ChessMove({
         source: { rowNumber: 5, columnNumber: 6 },
@@ -483,7 +454,7 @@ test("getGameStatus for an upcoming checkmate", () => {
         enPassant: null,
         rowUnique: true,
         columnUnique: true,
-        check: true,
+        check: false,
       }),
       new ChessMove({
         source: { rowNumber: 5, columnNumber: 6 },
@@ -494,7 +465,7 @@ test("getGameStatus for an upcoming checkmate", () => {
         enPassant: null,
         rowUnique: true,
         columnUnique: true,
-        check: true,
+        check: false,
       }),
       new ChessMove({
         source: { rowNumber: 5, columnNumber: 6 },
@@ -505,7 +476,7 @@ test("getGameStatus for an upcoming checkmate", () => {
         enPassant: null,
         rowUnique: true,
         columnUnique: true,
-        check: true,
+        check: false,
       }),
       new ChessMove({
         source: { rowNumber: 5, columnNumber: 6 },
@@ -516,7 +487,7 @@ test("getGameStatus for an upcoming checkmate", () => {
         enPassant: null,
         rowUnique: true,
         columnUnique: true,
-        check: true,
+        check: false,
       }),
       new ChessMove({
         source: { rowNumber: 6, columnNumber: 2 },
@@ -529,18 +500,6 @@ test("getGameStatus for an upcoming checkmate", () => {
         columnUnique: true,
         check: true,
         finalMove: true,
-      }),
-      new ChessMove({
-        source: { rowNumber: 6, columnNumber: 2 },
-        target: { rowNumber: 5, columnNumber: 1 },
-        piece: "P",
-        boardSize,
-        player: "w",
-        capture: "P",
-        enPassant: null,
-        rowUnique: true,
-        columnUnique: true,
-        check: true,
       }),
       new ChessMove({
         source: { rowNumber: 6, columnNumber: 4 },
@@ -563,7 +522,7 @@ test("getGameStatus for an upcoming checkmate", () => {
         enPassant: null,
         rowUnique: true,
         columnUnique: true,
-        check: true,
+        check: false,
       }),
       new ChessMove({
         source: { rowNumber: 6, columnNumber: 5 },
@@ -574,19 +533,7 @@ test("getGameStatus for an upcoming checkmate", () => {
         enPassant: null,
         rowUnique: true,
         columnUnique: true,
-        check: true,
-      }),
-      new ChessMove({
-        source: { rowNumber: 6, columnNumber: 5 },
-        target: { rowNumber: 5, columnNumber: 6 },
-        piece: "P",
-        boardSize,
-        player: "w",
-        capture: "N",
-        enPassant: null,
-        rowUnique: true,
-        columnUnique: true,
-        check: true,
+        check: false,
       }),
     ],
     gameOver: false,
@@ -622,4 +569,26 @@ test("performMove and getGameStatus for a checkmate", () => {
     reason: "checkmate",
     winner: "w",
   });
+});
+
+test("getGameStatus doesn't treat a pawn next to its own king as check", () => {
+  // the white pawn on g3 is diagonally behind its own king on f4
+  const chessState = ChessState.fromFen(
+    "4r3/1kpp2b1/1pp3p1/4P2p/P4K1P/2N3P1/1P2RP2/8 b - - 0 40"
+  );
+  const status = getGameStatus(chessState);
+  expect(status.gameOver).toBe(false);
+  expect(status.message).toBe("Black to move");
+  expect(status.legalMoves).toHaveLength(25);
+});
+
+test("pawns can't capture their own pieces", () => {
+  const chessState = ChessState.fromFen("4k3/8/8/8/8/2N5/1P6/4K3 w - -");
+  const pawnMoves = getGameStatus(chessState).legalMoves.filter(
+    (move) => move.piece === "P"
+  );
+  expect(pawnMoves.map((move) => move.capture ?? null)).toStrictEqual([
+    null,
+    null,
+  ]);
 });
