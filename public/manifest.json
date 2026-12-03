@@ -1,7 +1,8 @@
 {
   "short_name": "Chess",
   "name": "Chess",
-  "start_url": ".",
+  "start_url": "/projects/chess",
+  "scope": "/projects/chess",
   "display": "standalone",
   "theme_color": "#f6f1ea",
   "background_color": "#f6f1ea"
